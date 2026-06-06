@@ -1,0 +1,78 @@
+groups:
+  - name: cloud_costs
+    interval: 60s
+    rules:
+      # AWS Budget Overrun Alert
+      - alert: AWSCostOverBudget
+        expr: cloud_total_costs_usd{cloud="aws"} > 100
+        for: 5m
+        labels:
+          severity: warning
+          cloud: aws
+        annotations:
+          summary: "AWS daily cost exceeds budget"
+          description: "AWS daily cost is ${{ $value | humanize }} (threshold: $100)"
+
+      # Azure Budget Overrun Alert
+      - alert: AzureCostOverBudget
+        expr: cloud_total_costs_usd{cloud="azure"} > 100
+        for: 5m
+        labels:
+          severity: warning
+          cloud: azure
+        annotations:
+          summary: "Azure daily cost exceeds budget"
+          description: "Azure daily cost is ${{ $value | humanize }} (threshold: $100)"
+
+      # GCP Budget Overrun Alert
+      - alert: GCPCostOverBudget
+        expr: cloud_total_costs_usd{cloud="gcp"} > 100
+        for: 5m
+        labels:
+          severity: warning
+          cloud: gcp
+        annotations:
+          summary: "GCP daily cost exceeds budget"
+          description: "GCP daily cost is ${{ $value | humanize }} (threshold: $100)"
+
+      # Total Multi-Cloud Budget Overrun
+      - alert: TotalMultiCloudCostOverBudget
+        expr: total_cloud_costs_usd > 300
+        for: 5m
+        labels:
+          severity: critical
+          cloud: multi-cloud
+        annotations:
+          summary: "Total multi-cloud daily cost exceeds budget"
+          description: "Total daily cost is ${{ $value | humanize }} (threshold: $300)"
+
+      # Cost Spike Detection (150% increase from baseline)
+      - alert: CostSpikeDetected
+        expr: rate(cloud_costs_usd[1h]) > 1.5 * avg_over_time(cloud_costs_usd[7d])
+        for: 10m
+        labels:
+          severity: warning
+          cloud: multi-cloud
+        annotations:
+          summary: "Unusual cost spike detected"
+          description: "Cost spike of {{ $value | humanize }} detected for {{ $labels.service }}"
+
+      # Exporter Health Check
+      - alert: CostExporterDown
+        expr: up{job="cost-exporter"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Cost exporter is down"
+          description: "Cost exporter has been unavailable for 5 minutes"
+
+      # High individual service cost
+      - alert: HighServiceCost
+        expr: cloud_costs_usd > 50
+        for: 10m
+        labels:
+          severity: info
+        annotations:
+          summary: "High individual service cost"
+          description: "{{ $labels.cloud }}/{{ $labels.service }} daily cost is ${{ $value | humanize }}"

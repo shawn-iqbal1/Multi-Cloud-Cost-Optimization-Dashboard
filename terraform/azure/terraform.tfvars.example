@@ -1,0 +1,4 @@
+subscription_id = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+location        = "East US"
+environment     = "dev"
+vm_size         = "Standard_B1s"
